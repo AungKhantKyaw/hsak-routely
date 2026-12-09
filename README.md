@@ -1,12 +1,30 @@
 # Routely (HSAK Routely)
 
-Collaborative travel itinerary planner — plan trips day by day with friends and
-family: days, activities, drag-and-drop ordering, a map of your stops, budget
+Collaborative travel itinerary planner: plan trips day by day with friends and
+family. Days, activities, drag-and-drop ordering, a map of your stops, budget
 totals per currency, and read-only share links.
 
+**Live demo: [hsak-routely.vercel.app](https://hsak-routely.vercel.app/)**
+
 Built with Next.js (App Router), TypeScript, Tailwind + shadcn/ui, Neon Postgres,
-Drizzle ORM, Better Auth, Zod, dnd-kit, and Leaflet/OpenStreetMap. Everything is
-free and open source; hosted on Vercel Hobby.
+Drizzle ORM, Neon Auth (Better Auth under the hood), Zod, dnd-kit, and
+Leaflet/OpenStreetMap. Everything is free and open source; hosted on Vercel Hobby.
+
+## Try it
+
+You can sign up with your own account, or use the shared demo account:
+
+| | |
+|---|---|
+| URL | https://hsak-routely.vercel.app/ |
+| Email | `demo@routely.app` |
+| Password | `demo-trip-2026` |
+
+The demo account comes with a public **"Summer in Kyoto (Demo)"** trip. It is a
+shared account, so please don't store personal information in it. Its data may
+be reset at any time.
+
+<!-- Add screenshots here, e.g. desktop trip view, mobile view, map view -->
 
 ## Getting started
 
@@ -16,15 +34,18 @@ free and open source; hosted on Vercel Hobby.
    npm install
    ```
 
-2. Create a free [Neon](https://neon.tech) Postgres database, then copy
-   `.env.example` to `.env.local` and fill in the values:
+2. Create a free [Neon](https://neon.tech) Postgres project with **Neon Auth**
+   enabled, then copy `.env.example` to `.env.local` and fill in the values:
 
    ```bash
    cp .env.example .env.local
-   # DATABASE_URL=postgresql://... (Neon connection string)
-   # BETTER_AUTH_SECRET=... (openssl rand -base64 32)
-   # BETTER_AUTH_URL=http://localhost:3000
+   # DATABASE_URL=postgresql://...        (Neon connection string)
+   # NEON_AUTH_BASE_URL=https://...       (from the Neon Auth settings)
+   # NEON_AUTH_COOKIE_SECRET=...          (openssl rand -base64 32)
    ```
+
+   In the Neon console, open **Auth** settings and add `http://localhost:3000`
+   to the trusted domains.
 
 3. Create the tables:
 
@@ -32,7 +53,13 @@ free and open source; hosted on Vercel Hobby.
    npx drizzle-kit migrate
    ```
 
-4. Run the dev server:
+4. (Optional) Seed the demo account and trip:
+
+   ```bash
+   npm run db:seed
+   ```
+
+5. Run the dev server:
 
    ```bash
    npm run dev
@@ -45,19 +72,19 @@ free and open source; hosted on Vercel Hobby.
 
 ## Commands
 
-- `npm run dev` — start the dev server
-- `npm run build` — production build
+- `npm run dev`: start the dev server
+- `npm run build`: production build
 - `npm run lint` / `npm run typecheck`
-- `npm test` — Vitest unit tests (roles/permissions, budget totals, validators)
-- `npx drizzle-kit generate` / `npx drizzle-kit migrate` — schema migrations
-- `npm run db:seed` — create the demo account + "Summer in Kyoto (Demo)" trip (idempotent)
+- `npm test`: Vitest unit tests (roles/permissions, budget totals, validators)
+- `npx drizzle-kit generate` / `npx drizzle-kit migrate`: schema migrations
+- `npm run db:seed`: create the demo account and "Summer in Kyoto (Demo)" trip (idempotent)
 
 ## Features
 
-- Email/password auth via Neon Managed Auth (Better Auth under the hood)
+- Email/password auth via Neon Auth (Better Auth under the hood)
 - Trips with owner/editor/viewer roles; every server action re-checks permissions
-- Days & activities with drag-and-drop reordering (single-transaction updates)
-- Activity places are geocoded with Nominatim (≤1 req/s, cached) and shown on a
+- Days and activities with drag-and-drop reordering (single-transaction updates)
+- Activity places are geocoded with Nominatim (max 1 req/s, cached) and shown on a
   Leaflet/OpenStreetMap map
 - Budget totals per currency
 - Public read-only share pages at `/s/<shareToken>` (regenerable link)
@@ -66,33 +93,38 @@ free and open source; hosted on Vercel Hobby.
 ## Deployment (Vercel)
 
 1. Push the repo to GitHub. CI (`.github/workflows/ci.yml`) runs typecheck, lint,
-   tests, and a production build on every push/PR.
-2. Import the repo in [Vercel](https://vercel.com) — framework detection picks
-   Next.js automatically; no build overrides needed.
+   tests, and a production build on every push and pull request.
+2. Import the repo in [Vercel](https://vercel.com). Framework detection picks
+   Next.js automatically; no build overrides needed. Use Node 22.x.
 3. Add the same environment variables as `.env.local` (Settings → Environment
    Variables): `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`.
-   Generate the cookie secret with `openssl rand -base64 32`.
-4. Apply the database migrations to the production database (once, and after
+   Generate a new cookie secret for production with `openssl rand -base64 32`.
+4. In the Neon console (**Auth** settings), add your Vercel URL
+   (e.g. `https://hsak-routely.vercel.app`) to the trusted domains. Without
+   this, sign-up and login fail with `INVALID_ORIGIN`.
+5. Apply the database migrations to the production database (once, and after
    future schema changes):
 
    ```bash
    DATABASE_URL="<production connection string>" npx drizzle-kit migrate
    ```
 
-5. (Optional) Seed the demo trip so the deployed app doesn't open empty:
+6. (Optional) Seed the demo trip so the deployed app doesn't open empty:
 
    ```bash
-   npm run db:seed   # uses .env.local — point DATABASE_URL at production first
+   npm run db:seed   # uses .env.local; point DATABASE_URL at production first
    ```
 
-   This creates a demo account and a public "Summer in Kyoto (Demo)" trip,
+   This creates the demo account and a public "Summer in Kyoto (Demo)" trip,
    and prints its read-only share link (`/s/<token>`).
+
+Redeploy after changing environment variables; they only apply to new deployments.
 
 ## Project layout
 
-- `src/app` — routes (home/dashboard, `/login`, `/sign-up`, `/trips/[id]`, `/s/[shareToken]`)
-- `src/components` — UI components (shadcn/ui primitives in `src/components/ui`)
-- `src/db` — Drizzle schema and client
-- `src/lib` — auth, validators, permission helpers, pure helpers (roles, budget)
-- `src/server/actions` — server actions (trips CRUD, members, days, activities)
-- `scripts` — `seed-demo.ts` (demo account + trip; run with `npm run db:seed`)
+- `src/app`: routes (home/dashboard, `/login`, `/sign-up`, `/trips/[id]`, `/s/[shareToken]`)
+- `src/components`: UI components (shadcn/ui primitives in `src/components/ui`)
+- `src/db`: Drizzle schema and client
+- `src/lib`: auth, validators, permission helpers, pure helpers (roles, budget)
+- `src/server/actions`: server actions (trips CRUD, members, days, activities)
+- `scripts`: `seed-demo.ts` (demo account and trip; run with `npm run db:seed`)
