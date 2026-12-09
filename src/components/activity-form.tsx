@@ -8,6 +8,15 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+const ACTIVITY_IDEAS = [
+  "Beach walk",
+  "Food tour",
+  "Sunset viewpoint",
+  "Local market",
+  "Museum visit",
+  "Scenic day trip",
+];
+
 function toDateTimeLocalInput(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -98,6 +107,21 @@ export function ActivityForm({
           : "flex flex-col gap-2 rounded-lg border border-dashed p-3"
       }
     >
+      {!isEditing && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted-foreground">Need inspiration?</span>
+          {ACTIVITY_IDEAS.map((idea) => (
+            <button
+              key={idea}
+              type="button"
+              onClick={() => setName(idea)}
+              className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300"
+            >
+              {idea}
+            </button>
+          ))}
+        </div>
+      )}
       <Input
         required
         placeholder="Activity name (e.g. Cathedral Cove walk)"

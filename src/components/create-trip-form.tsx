@@ -48,7 +48,7 @@ export function CreateTripForm() {
             Trip name
             <Input
               required
-              placeholder="Summer in Kyoto"
+              placeholder="Summer in Japan"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />

@@ -18,7 +18,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Pencil, Trash2 } from "lucide-react";
+import { GripVertical, MapPin, Pencil, Trash2 } from "lucide-react";
 import type { ActivityView } from "@/lib/trip-types";
 import {
   locateActivity,
@@ -39,10 +39,58 @@ const collisionDetection: CollisionDetection = (args) => {
 
 const DAY_PREFIX = "day:";
 
+const DAY_ACCENTS = [
+  {
+    strip: "from-emerald-400 to-teal-500",
+    soft: "from-emerald-500/[0.07] to-transparent",
+    chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    dot: "bg-emerald-500",
+    hover: "hover:border-emerald-400/60",
+  },
+  {
+    strip: "from-sky-400 to-indigo-500",
+    soft: "from-sky-500/[0.07] to-transparent",
+    chip: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+    dot: "bg-sky-500",
+    hover: "hover:border-sky-400/60",
+  },
+  {
+    strip: "from-amber-400 to-orange-500",
+    soft: "from-amber-500/[0.08] to-transparent",
+    chip: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    dot: "bg-amber-500",
+    hover: "hover:border-amber-400/60",
+  },
+  {
+    strip: "from-rose-400 to-pink-500",
+    soft: "from-rose-500/[0.07] to-transparent",
+    chip: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    dot: "bg-rose-500",
+    hover: "hover:border-rose-400/60",
+  },
+  {
+    strip: "from-violet-400 to-purple-500",
+    soft: "from-violet-500/[0.07] to-transparent",
+    chip: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
+    dot: "bg-violet-500",
+    hover: "hover:border-violet-400/60",
+  },
+  {
+    strip: "from-cyan-400 to-blue-500",
+    soft: "from-cyan-500/[0.07] to-transparent",
+    chip: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300",
+    dot: "bg-cyan-500",
+    hover: "hover:border-cyan-400/60",
+  },
+] as const;
+
+type DayAccent = (typeof DAY_ACCENTS)[number];
+
 function SortableActivity({
   tripId,
   dayId,
   activity,
+  accent,
   canEdit,
   isEditing,
   onEdit,
@@ -53,6 +101,7 @@ function SortableActivity({
   tripId: string;
   dayId: string;
   activity: ActivityView;
+  accent: DayAccent;
   canEdit: boolean;
   isEditing: boolean;
   onEdit: (id: string) => void;
@@ -94,15 +143,16 @@ function SortableActivity({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${isDragging ? "opacity-60" : ""}`}
+      className={`flex items-start gap-2 rounded-xl border bg-muted/40 px-3 py-2 shadow-sm transition-shadow hover:shadow ${accent.hover} ${isDragging ? "opacity-60" : ""}`}
     >
+      <span aria-hidden className={`mt-2.5 size-2 shrink-0 rounded-full ${accent.dot}`} />
       {canEdit && (
         <button
           type="button"
           {...attributes}
           {...listeners}
           aria-label="Drag to move this activity"
-          className="mt-0.5 cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
+          className="mt-0.5 cursor-grab touch-none text-muted-foreground transition-colors hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical className="size-4" />
         </button>
@@ -110,10 +160,17 @@ function SortableActivity({
       <div className="min-w-0 flex-1">
         <p className="font-medium">{activity.name}</p>
         {startTimeLabel && <p className="text-xs text-muted-foreground">{startTimeLabel}</p>}
-        {activity.locationName && <p className="text-sm text-muted-foreground">{activity.locationName}</p>}
+        {activity.locationName && (
+          <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0" aria-hidden />
+            {activity.locationName}
+          </p>
+        )}
         {activity.description && <RichTextContent html={activity.description} className="mt-1" />}
         {activity.cost && (
-          <p className="text-sm font-medium">
+          <p
+            className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${accent.chip}`}
+          >
             {activity.currency} {Number(activity.cost).toFixed(2)}
           </p>
         )}
@@ -145,6 +202,7 @@ function SortableActivity({
 function DayColumn({
   tripId,
   day,
+  accent,
   canEdit,
   editingId,
   onEdit,
@@ -154,6 +212,7 @@ function DayColumn({
 }: {
   tripId: string;
   day: DayBoard;
+  accent: DayAccent;
   canEdit: boolean;
   editingId: string | null;
   onEdit: (id: string) => void;
@@ -165,17 +224,36 @@ function DayColumn({
     id: `${DAY_PREFIX}${day.id}`,
     disabled: !canEdit,
   });
+  // Fixed locale + UTC keep server and client renders identical.
+  const dayDate = new Date(`${day.dateLabel}T00:00:00Z`);
+  const weekday = dayDate.toLocaleDateString("en-NZ", { weekday: "short", timeZone: "UTC" });
+  const prettyDate = dayDate.toLocaleDateString("en-NZ", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 
   return (
     <section
       ref={setNodeRef}
-      className={`flex flex-col gap-3 rounded-xl border p-4 transition-shadow ${
+      className={`relative flex flex-col gap-3 overflow-hidden rounded-2xl border bg-card bg-gradient-to-b ${accent.soft} p-4 shadow-sm transition-shadow ${
         isOver && canEdit ? "ring-2 ring-primary/50" : ""
       }`}
     >
+      <div aria-hidden className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent.strip}`} />
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold">{day.dateLabel}</h2>
-        {canEdit && <DeleteDayButton tripId={tripId} dayId={day.id} />}
+        <h2 className="flex items-center gap-2">
+          <span className="font-semibold">{prettyDate}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${accent.chip}`}>
+            {weekday}
+          </span>
+        </h2>
+        <div className="flex items-center gap-2">
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${accent.chip}`}>
+            {day.activities.length} {day.activities.length === 1 ? "activity" : "activities"}
+          </span>
+          {canEdit && <DeleteDayButton tripId={tripId} dayId={day.id} />}
+        </div>
       </div>
       <SortableContext items={day.activities.map((a) => a.id)} strategy={verticalListSortingStrategy}>
         <ul className="flex min-h-12 flex-col gap-2">
@@ -185,6 +263,7 @@ function DayColumn({
               tripId={tripId}
               dayId={day.id}
               activity={activity}
+              accent={accent}
               canEdit={canEdit}
               isEditing={editingId === activity.id}
               onEdit={onEdit}
@@ -195,7 +274,9 @@ function DayColumn({
           ))}
           {day.activities.length === 0 && (
             <li className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground">
-              {canEdit ? "Drop activities here, or add one below." : "No activities yet this day."}
+              {canEdit
+                ? "Nothing planned yet — drag an activity in, or dream up today's highlight below."
+                : "No activities yet this day."}
             </li>
           )}
         </ul>
@@ -344,11 +425,12 @@ export function TripDaysBoard({
       onDragCancel={onDragCancel}
     >
       <div className="flex flex-col gap-6">
-        {board.map((day) => (
+        {board.map((day, index) => (
           <DayColumn
             key={day.id}
             tripId={tripId}
             day={day}
+            accent={DAY_ACCENTS[index % DAY_ACCENTS.length] ?? DAY_ACCENTS[0]}
             canEdit={canEdit}
             editingId={editingId}
             onEdit={setEditingId}

@@ -1,6 +1,6 @@
 # HSAK Routely
 
-Collaborative travel itinerary planner. Repo: hsak-routely. UI display name: "Routely" (footer: "by HSAK").
+Collaborative travel itinerary planner. Repo: hsak-routely. UI display name: "Routely".
 Portfolio project: prioritise clean, readable, well-tested code. Everything must stay free and open source.
 
 ## Stack

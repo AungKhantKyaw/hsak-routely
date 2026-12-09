@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { CalendarDays, CalendarRange, ListChecks, Plane, Wallet } from "lucide-react";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
 import { checkTripPermission } from "@/lib/permissions";
 import { hasRoleEnough } from "@/lib/roles";
 import { formatTotalBudget } from "@/lib/budget";
+import { plannedMessage, tripCountdown } from "@/lib/trip-dates";
 import { TripMap } from "@/components/trip-map";
 import { mapPoints } from "@/components/trip-summary";
 import { TripDaysBoard } from "@/components/days-board";
@@ -45,23 +47,89 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   const isOwner = role === "owner";
   const allActivities = trip.days.flatMap((d) => d.activities);
   const totalBudget = formatTotalBudget(allActivities);
+  const countdown = tripCountdown(trip.startDate, trip.endDate);
+  const plannedDays = trip.days.filter((d) => d.activities.length > 0).length;
+  const plannedPct = trip.days.length ? Math.round((plannedDays / trip.days.length) * 100) : 0;
   // Remount the board when server data changes so its local drag state re-syncs.
   const boardFingerprint = trip.days
     .map((d) => `${d.id}:${d.activities.map((a) => `${a.id}:${a.name}:${a.cost ?? ""}`).join(",")}`)
     .join("|");
+  // Prefill the add-day form with the day after the last planned day.
+  const lastDayDate = trip.days.reduce<Date | null>(
+    (max, d) => (!max || d.date > max ? d.date : max),
+    null,
+  );
+  const baseDate = lastDayDate ?? trip.startDate ?? null;
+  const nextDayDate = baseDate
+    ? new Date(baseDate.getTime() + 86_400_000).toISOString().slice(0, 10)
+    : null;
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="text-3xl font-semibold">{trip.name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {trip.startDate ? trip.startDate.toISOString().slice(0, 10) : "No start date"}
-          {trip.endDate ? ` → ${trip.endDate.toISOString().slice(0, 10)}` : ""}
-          {" · "}
-          <span className="capitalize">{role}</span>
-          {totalBudget ? ` · Total budget: ${totalBudget}` : ""}
+      <header className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-700 p-6 text-white shadow-sm sm:p-8">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trip.name}</h1>
+        <p className="mt-2 flex items-center gap-2 text-sm text-white/85">
+          <CalendarDays className="size-4 shrink-0" aria-hidden />
+          {trip.startDate
+            ? trip.startDate.toLocaleDateString("en-NZ", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })
+            : "No start date"}
+          {trip.endDate
+            ? ` → ${trip.endDate.toLocaleDateString("en-NZ", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "UTC",
+              })}`
+            : ""}
         </p>
-        {trip.description && <p className="mt-2">{trip.description}</p>}
+        {trip.description && <p className="mt-3 max-w-2xl text-white/85">{trip.description}</p>}
+        <div className="mt-5 flex flex-wrap gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-medium capitalize">
+            {role}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-medium">
+            <CalendarRange className="size-4" aria-hidden />
+            {trip.days.length} {trip.days.length === 1 ? "day" : "days"}
+          </span>
+          {allActivities.length > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-medium">
+              <ListChecks className="size-4" aria-hidden />
+              {allActivities.length} {allActivities.length === 1 ? "activity" : "activities"}
+            </span>
+          )}
+          {totalBudget && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-medium">
+              <Wallet className="size-4" aria-hidden />
+              Total budget: {totalBudget}
+            </span>
+          )}
+          {countdown && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-medium">
+              <Plane className="size-4" aria-hidden />
+              {countdown.label}
+            </span>
+          )}
+        </div>
+
+        {trip.days.length > 0 && (
+          <div className="mt-6">
+            <div className="flex items-center justify-between gap-4 text-xs">
+              <span>{plannedMessage(plannedDays, trip.days.length)}</span>
+              <span className="shrink-0 font-semibold">{plannedPct}% planned</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/25">
+              <div
+                className="h-full rounded-full bg-white transition-all"
+                style={{ width: `${plannedPct}%` }}
+              />
+            </div>
+          </div>
+        )}
       </header>
 
       <TripMap points={mapPoints(trip.days)} />
@@ -84,11 +152,17 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
           />
         )}
 
-        {canEdit && <AddDayForm tripId={trip.id} />}
+        {canEdit && (
+          <AddDayForm
+            key={nextDayDate ?? "none"}
+            tripId={trip.id}
+            defaultDate={nextDayDate ?? undefined}
+          />
+        )}
       </div>
 
       {permission.allowed && (
-        <section className="flex flex-col gap-3 rounded-xl border p-4">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
           <h2 className="font-semibold">People on this trip</h2>
           <MemberManager
             tripId={trip.id}
@@ -105,7 +179,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {permission.allowed && (
-        <section className="flex flex-col gap-3 rounded-xl border p-4">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
           <h2 className="font-semibold">Sharing &amp; settings</h2>
           <TripSettings
             tripId={trip.id}

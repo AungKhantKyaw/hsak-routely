@@ -10,7 +10,7 @@ import {
 describe("createTripSchema", () => {
   it("requires a name", () => {
     expect(createTripSchema.safeParse({ name: "" }).success).toBe(false);
-    expect(createTripSchema.safeParse({ name: "Kyoto" }).success).toBe(true);
+    expect(createTripSchema.safeParse({ name: "Japan" }).success).toBe(true);
   });
 
   it("rejects end before start on update", () => {

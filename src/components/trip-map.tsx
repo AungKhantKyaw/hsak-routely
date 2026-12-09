@@ -50,5 +50,11 @@ export function TripMap({ points }: { points: MapPoint[] }) {
   }, [pointsKey]);
 
   if (points.length === 0) return null;
-  return <div ref={containerRef} className="h-72 w-full rounded-xl border" aria-label="Trip map" />;
+  return (
+    <div
+      ref={containerRef}
+      className="h-72 w-full overflow-hidden rounded-2xl border shadow-sm"
+      aria-label="Trip map"
+    />
+  );
 }

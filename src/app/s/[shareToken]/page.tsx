@@ -42,7 +42,7 @@ async function ShareContent({ params }: { params: Promise<{ shareToken: string }
       </header>
       <TripSummary days={trip.days} />
       <p className="text-center text-xs text-muted-foreground">
-        Shared read-only with Routely — by HSAK
+        Shared read-only with Routely
       </p>
     </div>
   );
