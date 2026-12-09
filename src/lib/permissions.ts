@@ -3,11 +3,13 @@ import { auth } from "@/lib/auth/server";
 import { db } from "@/db/index";
 import { tripMembers } from "@/db/schema";
 import { hasRoleEnough, type TripRole } from "@/lib/roles";
+import { connection } from "next/server";
 
 export type { TripRole };
 
 /** Current signed-in user from the Neon Auth session cookie, or null. Server-only. */
 export async function getCurrentUser() {
+  await connection(); // request-time only: skip during prerender
   const { data: session } = await auth.getSession();
   return session?.user ?? null;
 }
