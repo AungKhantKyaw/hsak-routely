@@ -8,13 +8,15 @@ import { checkTripPermission } from "@/lib/permissions";
 import { hasRoleEnough } from "@/lib/roles";
 import { formatTotalBudget } from "@/lib/budget";
 import { plannedMessage, tripCountdown } from "@/lib/trip-dates";
+import { fetchDayWeather } from "@/lib/weather";
 import { TripMap } from "@/components/trip-map";
 import { mapPoints } from "@/components/trip-summary";
 import { TripDaysBoard } from "@/components/days-board";
 import { AddDayForm } from "@/components/day-controls";
 import { MemberManager } from "@/components/member-manager";
 import { TripSettings } from "@/components/trip-settings";
-import { toActivityView } from "@/lib/trip-types";
+import { EditTripForm } from "@/components/edit-trip-form";
+import { toActivityView, type WeatherView } from "@/lib/trip-types";
 
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -50,6 +52,20 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   const countdown = tripCountdown(trip.startDate, trip.endDate);
   const plannedDays = trip.days.filter((d) => d.activities.length > 0).length;
   const plannedPct = trip.days.length ? Math.round((plannedDays / trip.days.length) * 100) : 0;
+  // Per-day weather from each day's first located activity (Open-Meteo, cached).
+  const weatherByDay = new Map<string, WeatherView | null>();
+  await Promise.all(
+    trip.days.map(async (day) => {
+      const locatedActivity = day.activities.find((a) => a.latitude && a.longitude);
+      const lat = locatedActivity ? Number(locatedActivity.latitude) : NaN;
+      const lon = locatedActivity ? Number(locatedActivity.longitude) : NaN;
+      const weather =
+        locatedActivity && Number.isFinite(lat) && Number.isFinite(lon)
+          ? await fetchDayWeather(lat, lon, day.date)
+          : null;
+      weatherByDay.set(day.id, weather);
+    }),
+  );
   // Remount the board when server data changes so its local drag state re-syncs.
   const boardFingerprint = trip.days
     .map((d) => `${d.id}:${d.activities.map((a) => `${a.id}:${a.name}:${a.cost ?? ""}`).join(",")}`)
@@ -148,6 +164,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
               id: day.id,
               dateLabel: day.date.toISOString().slice(0, 10),
               activities: day.activities.map(toActivityView),
+              weather: weatherByDay.get(day.id) ?? null,
             }))}
           />
         )}
@@ -160,6 +177,19 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
           />
         )}
       </div>
+
+      {canEdit && (
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+          <h2 className="font-semibold">Trip details</h2>
+          <EditTripForm
+            tripId={trip.id}
+            name={trip.name}
+            description={trip.description}
+            startDate={trip.startDate?.toISOString().slice(0, 10) ?? null}
+            endDate={trip.endDate?.toISOString().slice(0, 10) ?? null}
+          />
+        </section>
+      )}
 
       {permission.allowed && (
         <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">

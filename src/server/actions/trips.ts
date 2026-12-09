@@ -119,8 +119,10 @@ export async function updateTrip(tripId: string, input: unknown): Promise<Action
       .set({
         name: v.name,
         description: v.description ?? null,
-        startDate: v.startDate ? toDate(v.startDate) : undefined,
-        endDate: v.endDate ? toDate(v.endDate) : undefined,
+        startDate:
+          v.startDate === undefined ? undefined : v.startDate === null ? null : toDate(v.startDate),
+        endDate:
+          v.endDate === undefined ? undefined : v.endDate === null ? null : toDate(v.endDate),
         isPublic: v.isPublic,
         updatedAt: new Date(),
       })

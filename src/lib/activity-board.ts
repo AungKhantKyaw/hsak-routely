@@ -1,10 +1,11 @@
-import type { ActivityView } from "@/lib/trip-types";
+import type { ActivityView, WeatherView } from "@/lib/trip-types";
 
 /** Client-side board model: one list per day. */
 export type DayBoard = {
   id: string;
   dateLabel: string;
   activities: ActivityView[];
+  weather?: WeatherView | null;
 };
 
 export type ActivityLocation = { dayId: string; dayIndex: number; index: number };

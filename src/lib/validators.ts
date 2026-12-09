@@ -14,6 +14,11 @@ export const createTripSchema = z.object({
 
 export const updateTripSchema = createTripSchema
   .partial()
+  .extend({
+    // null clears the date in the edit form; omitted leaves it unchanged.
+    startDate: dateString.nullable().optional(),
+    endDate: dateString.nullable().optional(),
+  })
   .refine((v) => !v.startDate || !v.endDate || v.startDate <= v.endDate, {
     message: "Start date must be on or before end date",
     path: ["endDate"],

@@ -18,8 +18,28 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, MapPin, Pencil, Trash2 } from "lucide-react";
-import type { ActivityView } from "@/lib/trip-types";
+import {
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Droplets,
+  GripVertical,
+  MapPin,
+  Pencil,
+  Sun,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  WEATHER_LABELS,
+  type ActivityView,
+  type WeatherKind,
+  type WeatherView,
+} from "@/lib/trip-types";
 import {
   locateActivity,
   moveActivityToDay,
@@ -199,6 +219,53 @@ function SortableActivity({
   );
 }
 
+const WEATHER_ICONS: Record<WeatherKind, LucideIcon> = {
+  clear: Sun,
+  "mainly-clear": CloudSun,
+  "partly-cloudy": CloudSun,
+  overcast: Cloud,
+  fog: CloudFog,
+  drizzle: CloudDrizzle,
+  rain: CloudRain,
+  snow: CloudSnow,
+  thunderstorm: CloudLightning,
+  unknown: CloudSun,
+};
+
+function WeatherSummary({
+  weather,
+  located,
+}: {
+  weather: WeatherView | null | undefined;
+  located: boolean;
+}) {
+  if (weather) {
+    const Icon = WEATHER_ICONS[weather.kind];
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-2.5 py-1 text-xs text-muted-foreground">
+        <Icon className="size-3.5 text-foreground/70" aria-hidden />
+        <span className="font-semibold text-foreground">{WEATHER_LABELS[weather.kind]}</span>
+        <span>
+          {Math.round(weather.tempMax)}° / {Math.round(weather.tempMin)}°
+        </span>
+        {weather.precipProb != null && (
+          <span className="inline-flex items-center gap-0.5">
+            <Droplets className="size-3 text-sky-500" aria-hidden />
+            {weather.precipProb}%
+          </span>
+        )}
+      </span>
+    );
+  }
+  if (!located) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground">
+      <CloudSun className="size-3.5" aria-hidden />
+      Forecast available closer to your trip
+    </span>
+  );
+}
+
 function DayColumn({
   tripId,
   day,
@@ -232,6 +299,7 @@ function DayColumn({
     month: "short",
     timeZone: "UTC",
   });
+  const located = day.activities.some((a) => a.latitude && a.longitude);
 
   return (
     <section
@@ -255,6 +323,7 @@ function DayColumn({
           {canEdit && <DeleteDayButton tripId={tripId} dayId={day.id} />}
         </div>
       </div>
+      <WeatherSummary weather={day.weather} located={located} />
       <SortableContext items={day.activities.map((a) => a.id)} strategy={verticalListSortingStrategy}>
         <ul className="flex min-h-12 flex-col gap-2">
           {day.activities.map((activity) => (

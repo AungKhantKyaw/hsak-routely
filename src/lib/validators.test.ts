@@ -17,6 +17,12 @@ describe("createTripSchema", () => {
     expect(updateTripSchema.safeParse({ startDate: "2026-05-10", endDate: "2026-05-01" }).success).toBe(false);
     expect(updateTripSchema.safeParse({ startDate: "2026-05-01", endDate: "2026-05-10" }).success).toBe(true);
   });
+
+  it("allows null dates on update (clearing them in the edit form)", () => {
+    const parsed = updateTripSchema.safeParse({ name: "New name", startDate: null, endDate: null });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.startDate).toBeNull();
+  });
 });
 
 describe("createDaySchema", () => {

@@ -1,6 +1,39 @@
 import type { Activity, Day, TripMember, User } from "@/db/schema";
 
 /** Plain serializable shape passed from server pages to client components. */
+export type WeatherKind =
+  | "clear"
+  | "mainly-clear"
+  | "partly-cloudy"
+  | "overcast"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "snow"
+  | "thunderstorm"
+  | "unknown";
+
+/** Serializable daily weather shown on a day column. */
+export type WeatherView = {
+  kind: WeatherKind;
+  tempMax: number;
+  tempMin: number;
+  precipProb: number | null;
+};
+
+export const WEATHER_LABELS: Record<WeatherKind, string> = {
+  clear: "Sunny",
+  "mainly-clear": "Mostly sunny",
+  "partly-cloudy": "Partly cloudy",
+  overcast: "Overcast",
+  fog: "Foggy",
+  drizzle: "Drizzle",
+  rain: "Rain",
+  snow: "Snow",
+  thunderstorm: "Thunderstorms",
+  unknown: "—",
+};
+
 export type ActivityView = {
   id: string;
   name: string;
