@@ -1,6 +1,6 @@
+import { LogoMark } from "@/components/logo-mark";
 import {
   Camera,
-  Compass,
   Landmark,
   MapPin,
   Mountain,
@@ -48,9 +48,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="relative flex h-full flex-col">
           <div className="flex items-center gap-2 font-semibold">
             <span className="flex size-8 items-center justify-center rounded-lg bg-white/15">
-              <Compass className="size-5" aria-hidden />
+              <LogoMark className="size-7 text-white" />
             </span>
-            Routely
+            Route<span className="text-emerald-200">ly</span>
           </div>
 
           <div className="mt-8 md:mt-auto">

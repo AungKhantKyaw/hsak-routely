@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
+import { LogoMark } from "@/components/logo-mark";
 import { getCurrentUser } from "@/lib/permissions";
 import { buttonVariants } from "@/components/ui/button";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -12,9 +12,9 @@ export async function SiteHeader() {
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
-            <Compass className="size-5" aria-hidden />
+            <LogoMark className="size-7 text-white" />
           </span>
-          Routely
+          Route<span className="text-emerald-600 dark:text-emerald-400">ly</span>
         </Link>
         {user ? (
           <div className="flex items-center gap-3">
