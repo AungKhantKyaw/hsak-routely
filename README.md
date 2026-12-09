@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Routely (HSAK Routely)
 
-## Getting Started
+Collaborative travel itinerary planner — plan trips day by day with friends and
+family: days, activities, drag-and-drop ordering, a map of your stops, budget
+totals per currency, and read-only share links.
 
-First, run the development server:
+Built with Next.js (App Router), TypeScript, Tailwind + shadcn/ui, Neon Postgres,
+Drizzle ORM, Better Auth, Zod, dnd-kit, and Leaflet/OpenStreetMap. Everything is
+free and open source; hosted on Vercel Hobby.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Getting started
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Install dependencies:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. Create a free [Neon](https://neon.tech) Postgres database, then copy
+   `.env.example` to `.env.local` and fill in the values:
 
-## Learn More
+   ```bash
+   cp .env.example .env.local
+   # DATABASE_URL=postgresql://... (Neon connection string)
+   # BETTER_AUTH_SECRET=... (openssl rand -base64 32)
+   # BETTER_AUTH_URL=http://localhost:3000
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+3. Create the tables:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npx drizzle-kit migrate
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. Run the dev server:
 
-## Deploy on Vercel
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Open [http://localhost:3000](http://localhost:3000), sign up, and create your
+   first trip. Invite collaborators by email from the trip page (they need a
+   Routely account first), or share the read-only link under
+   **Sharing & settings**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Commands
+
+- `npm run dev` — start the dev server
+- `npm run build` — production build
+- `npm run lint` / `npm run typecheck`
+- `npm test` — Vitest unit tests (roles/permissions, budget totals, validators)
+- `npx drizzle-kit generate` / `npx drizzle-kit migrate` — schema migrations
+
+## Features
+
+- Email/password auth (Better Auth on Drizzle/Postgres)
+- Trips with owner/editor/viewer roles; every server action re-checks permissions
+- Days & activities with drag-and-drop reordering (single-transaction updates)
+- Activity places are geocoded with Nominatim (≤1 req/s, cached) and shown on a
+  Leaflet/OpenStreetMap map
+- Budget totals per currency
+- Public read-only share pages at `/s/<shareToken>` (regenerable link)
+- Mobile-first, dark-mode aware, loading and empty states throughout
+
+## Project layout
+
+- `src/app` — routes (home/dashboard, `/login`, `/sign-up`, `/trips/[id]`, `/s/[shareToken]`)
+- `src/components` — UI components (shadcn/ui primitives in `src/components/ui`)
+- `src/db` — Drizzle schema and client
+- `src/lib` — auth, validators, permission helpers, pure helpers (roles, budget)
+- `src/server/actions` — server actions (trips CRUD, members, days, activities)

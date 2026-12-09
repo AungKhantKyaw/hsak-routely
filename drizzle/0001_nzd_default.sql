@@ -1,0 +1,1 @@
+ALTER TABLE "activities" ALTER COLUMN "currency" SET DEFAULT 'NZD';

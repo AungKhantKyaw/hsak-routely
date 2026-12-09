@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import {
+  createActivitySchema,
+  createDaySchema,
+  createTripSchema,
+  updateActivitySchema,
+  updateTripSchema,
+} from "@/lib/validators";
+
+describe("createTripSchema", () => {
+  it("requires a name", () => {
+    expect(createTripSchema.safeParse({ name: "" }).success).toBe(false);
+    expect(createTripSchema.safeParse({ name: "Kyoto" }).success).toBe(true);
+  });
+
+  it("rejects end before start on update", () => {
+    expect(updateTripSchema.safeParse({ startDate: "2026-05-10", endDate: "2026-05-01" }).success).toBe(false);
+    expect(updateTripSchema.safeParse({ startDate: "2026-05-01", endDate: "2026-05-10" }).success).toBe(true);
+  });
+});
+
+describe("createDaySchema", () => {
+  it("only accepts YYYY-MM-DD dates", () => {
+    expect(createDaySchema.safeParse({ date: "2026-05-01" }).success).toBe(true);
+    expect(createDaySchema.safeParse({ date: "01/05/2026" }).success).toBe(false);
+  });
+});
+
+describe("createActivitySchema", () => {
+  it("coerces numeric cost and rejects negatives", () => {
+    const ok = createActivitySchema.safeParse({ name: "Train", cost: "42.5" });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect(ok.data.cost).toBe(42.5);
+    expect(createActivitySchema.safeParse({ name: "Train", cost: -1 }).success).toBe(false);
+  });
+
+  it("defaults currency to NZD", () => {
+    const parsed = createActivitySchema.parse({ name: "Lunch" });
+    expect(parsed.currency).toBe("NZD");
+  });
+});
+
+describe("updateActivitySchema", () => {
+  it("allows partial updates without injecting default currency and accepts null cost", () => {
+    const parsed = updateActivitySchema.parse({ name: "Dinner", cost: null });
+    expect(parsed.name).toBe("Dinner");
+    expect(parsed.cost).toBeNull();
+    expect(parsed.currency).toBeUndefined();
+  });
+});
