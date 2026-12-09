@@ -24,8 +24,11 @@ The demo account comes with a public **"Summer in Kyoto (Demo)"** trip. It is a
 shared account, so please don't store personal information in it. Its data may
 be reset at any time.
 
-<!-- Add screenshots here, e.g. desktop trip view, mobile view, map view -->
+![Trip view](docs/screenshots/trip.png)
 
+![Trip view](docs/screenshots/trip2.png)
+
+![Trip view](docs/screenshots/trip3.png)
 ## Getting started
 
 1. Install dependencies:
