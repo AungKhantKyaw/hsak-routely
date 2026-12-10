@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { CalendarDays, CalendarRange, ListChecks, Plane, Wallet } from "lucide-react";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
 import { checkTripPermission } from "@/lib/permissions";
@@ -16,6 +16,7 @@ import { AddDayForm } from "@/components/day-controls";
 import { MemberManager } from "@/components/member-manager";
 import { TripSettings } from "@/components/trip-settings";
 import { EditTripForm } from "@/components/edit-trip-form";
+import { InviteManager } from "@/components/invite-manager";
 import { toActivityView } from "@/lib/trip-types";
 import { PrintButton } from "@/components/print-button";
 
@@ -55,6 +56,15 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   const plannedPct = trip.days.length ? Math.round((plannedDays / trip.days.length) * 100) : 0;
   // Per-day weather from each day's first located activity (Open-Meteo, cached).
   const weatherByDay = await fetchWeatherByDay(trip.days);
+  const activeInvites = isOwner
+    ? await db.query.tripInvites.findMany({
+        where: and(
+          eq(schema.tripInvites.tripId, id),
+          gt(schema.tripInvites.expiresAt, new Date()),
+        ),
+        orderBy: desc(schema.tripInvites.createdAt),
+      })
+    : [];
   // Remount the board when server data changes so its local drag state re-syncs.
   const boardFingerprint = trip.days
     .map((d) => `${d.id}:${d.activities.map((a) => `${a.id}:${a.name}:${a.cost ?? ""}`).join(",")}`)
@@ -179,6 +189,22 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
             description={trip.description}
             startDate={trip.startDate?.toISOString().slice(0, 10) ?? null}
             endDate={trip.endDate?.toISOString().slice(0, 10) ?? null}
+          />
+        </section>
+      )}
+
+      {isOwner && (
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm print:hidden">
+          <h2 className="font-semibold">Invite links</h2>
+          <InviteManager
+            tripId={trip.id}
+            tripName={trip.name}
+            initialInvites={activeInvites.map((invite) => ({
+              id: invite.id,
+              role: invite.role,
+              expiresAt: invite.expiresAt.toISOString(),
+              createdAt: invite.createdAt.toISOString(),
+            }))}
           />
         </section>
       )}

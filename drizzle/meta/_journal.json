@@ -15,6 +15,13 @@
       "when": 1796781321512,
       "tag": "0001_nzd_default",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796937807022,
+      "tag": "0002_trip-invites",
+      "breakpoints": true
     }
   ]
 }

@@ -7,10 +7,14 @@ import { db } from "@/db/index";
 import * as schema from "@/db/schema";
 import { getCurrentUser, requireTripPermission } from "@/lib/permissions";
 import { geocodePlace } from "@/lib/geocode";
+import { generateInviteToken, hashInviteToken, isInviteExpired } from "@/lib/invites";
+import { hasRoleEnough } from "@/lib/roles";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import {
+  acceptTripInviteSchema,
   addTripMemberByEmailSchema,
   createActivitySchema,
+  createTripInviteSchema,
   createDaySchema,
   createTripSchema,
   reorderActivitiesAcrossDaysSchema,
@@ -207,6 +211,94 @@ export async function removeMember(tripId: string, memberId: string): Promise<Ac
     await db.delete(schema.tripMembers).where(eq(schema.tripMembers.id, memberId));
     revalidatePath(`/trips/${tripId}`);
     return { memberId };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Invite links (owner creates; anyone signed in may accept)
+// ---------------------------------------------------------------------------
+
+export async function createTripInvite(
+  tripId: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string; token: string; expiresAt: string }>> {
+  return run(async () => {
+    const v = parse(createTripInviteSchema, input);
+    const { user } = await requireTripPermission(tripId, "owner");
+    const token = generateInviteToken();
+    const expiresAt = new Date(Date.now() + v.expiresInDays * 86_400_000);
+    const [invite] = await db
+      .insert(schema.tripInvites)
+      .values({
+        tripId,
+        role: v.role,
+        tokenHash: hashInviteToken(token),
+        expiresAt,
+        createdById: user.id,
+      })
+      .returning();
+    if (!invite) throw new Error("Failed to create invite");
+    revalidatePath(`/trips/${tripId}`);
+    return { id: invite.id, token, expiresAt: expiresAt.toISOString() };
+  });
+}
+
+export async function revokeTripInvite(
+  tripId: string,
+  inviteId: string,
+): Promise<ActionResult<{ id: string }>> {
+  return run(async () => {
+    await requireTripPermission(tripId, "owner");
+    await db
+      .delete(schema.tripInvites)
+      .where(and(eq(schema.tripInvites.id, inviteId), eq(schema.tripInvites.tripId, tripId)));
+    revalidatePath(`/trips/${tripId}`);
+    return { id: inviteId };
+  });
+}
+
+export async function acceptTripInvite(
+  input: unknown,
+): Promise<ActionResult<{ tripId: string; role: string; alreadyMember: boolean }>> {
+  return run(async () => {
+    const { token } = parse(acceptTripInviteSchema, input);
+    const user = await getCurrentUser();
+    if (!user) throw new Error("Please log in or sign up to accept this invite");
+
+    const invite = await db.query.tripInvites.findFirst({
+      where: eq(schema.tripInvites.tokenHash, hashInviteToken(token)),
+    });
+    if (!invite) throw new Error("This invite link is invalid");
+    if (isInviteExpired(invite.expiresAt)) throw new Error("This invite link has expired");
+
+    const existing = await db.query.tripMembers.findFirst({
+      where: and(
+        eq(schema.tripMembers.tripId, invite.tripId),
+        eq(schema.tripMembers.userId, user.id),
+      ),
+    });
+
+    let effectiveRole: string = invite.role;
+    let alreadyMember = false;
+    if (!existing) {
+      await db
+        .insert(schema.tripMembers)
+        .values({ tripId: invite.tripId, userId: user.id, role: invite.role })
+        .onConflictDoNothing();
+    } else if (hasRoleEnough(existing.role, invite.role)) {
+      // Never downgrade an existing member via an invite.
+      alreadyMember = true;
+      effectiveRole = existing.role;
+    } else {
+      await db
+        .update(schema.tripMembers)
+        .set({ role: invite.role })
+        .where(eq(schema.tripMembers.id, existing.id));
+    }
+
+    revalidatePath(`/trips/${invite.tripId}`);
+    revalidatePath("/");
+    return { tripId: invite.tripId, role: effectiveRole, alreadyMember };
   });
 }
 

@@ -40,6 +40,17 @@ export const updateTripMemberRoleSchema = z.object({
   role: roleSchema,
 });
 
+// Owner-created invite links: role is editor/viewer only (owners are minted
+// by existing owners in the member manager, never via a shareable link).
+export const createTripInviteSchema = z.object({
+  role: z.enum(["editor", "viewer"]).default("viewer"),
+  expiresInDays: z.coerce.number().int().min(1).max(30).default(7),
+});
+
+export const acceptTripInviteSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid invite token"),
+});
+
 export const createDaySchema = z.object({
   date: dateString,
 });
@@ -92,6 +103,8 @@ export type UpdateTripInput = z.infer<typeof updateTripSchema>;
 export type CreateTripMemberInput = z.infer<typeof createTripMemberSchema>;
 export type AddTripMemberByEmailInput = z.infer<typeof addTripMemberByEmailSchema>;
 export type UpdateTripMemberRoleInput = z.infer<typeof updateTripMemberRoleSchema>;
+export type CreateTripInviteInput = z.infer<typeof createTripInviteSchema>;
+export type AcceptTripInviteInput = z.infer<typeof acceptTripInviteSchema>;
 export type CreateDayInput = z.infer<typeof createDaySchema>;
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
 export type UpdateActivityInput = z.infer<typeof updateActivitySchema>;

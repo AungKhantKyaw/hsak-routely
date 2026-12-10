@@ -39,6 +39,17 @@ export const tripMembers = pgTable("trip_members", {
   uniqueIndex("trip_members_trip_user_idx").on(table.tripId, table.userId),
 ])
 
+export const tripInvites = pgTable("trip_invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tripId: uuid("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  // Only editor/viewer can be invited (enforced by the server actions/Zod).
+  role: roleEnum("role").default("viewer").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdById: uuid("created_by_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const days = pgTable("days", {
   id: uuid("id").primaryKey().defaultRandom(),
   tripId: uuid("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
@@ -68,16 +79,23 @@ export const activities = pgTable("activities", {
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   tripMembers: many(tripMembers),
+  createdInvites: many(tripInvites),
 }))
 
 export const tripsRelations = relations(trips, ({ many }) => ({
   members: many(tripMembers),
   days: many(days),
+  invites: many(tripInvites),
 }))
 
 export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
   trip: one(trips, { fields: [tripMembers.tripId], references: [trips.id] }),
   user: one(users, { fields: [tripMembers.userId], references: [users.id] }),
+}))
+
+export const tripInvitesRelations = relations(tripInvites, ({ one }) => ({
+  trip: one(trips, { fields: [tripInvites.tripId], references: [trips.id] }),
+  createdBy: one(users, { fields: [tripInvites.createdById], references: [users.id] }),
 }))
 
 export const daysRelations = relations(days, ({ one, many }) => ({
@@ -96,6 +114,8 @@ export type Trip = typeof trips.$inferSelect
 export type NewTrip = typeof trips.$inferInsert
 export type TripMember = typeof tripMembers.$inferSelect
 export type NewTripMember = typeof tripMembers.$inferInsert
+export type TripInvite = typeof tripInvites.$inferSelect
+export type NewTripInvite = typeof tripInvites.$inferInsert
 export type Day = typeof days.$inferSelect
 export type NewDay = typeof days.$inferInsert
 export type Activity = typeof activities.$inferSelect

@@ -33,7 +33,13 @@ export function AuthForm({ mode }: { mode: "login" | "sign-up" }) {
         setError(result.error.message ?? "Authentication failed");
         return;
       }
-      router.push("/");
+      // Invite links send users through login/signup first — return them after.
+      const nextParam = new URLSearchParams(window.location.search).get("next");
+      const destination =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/";
+      router.push(destination);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
