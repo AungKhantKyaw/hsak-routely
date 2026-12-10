@@ -53,7 +53,7 @@ export function TripMap({ points }: { points: MapPoint[] }) {
   return (
     <div
       ref={containerRef}
-      className="h-72 w-full overflow-hidden rounded-2xl border shadow-sm"
+      className="h-72 w-full overflow-hidden rounded-2xl border shadow-sm print:hidden"
       aria-label="Trip map"
     />
   );

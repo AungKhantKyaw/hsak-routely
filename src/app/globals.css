@@ -128,3 +128,18 @@
     @apply font-sans;
   }
 }
+
+/* Print itinerary as PDF (browser "Save as PDF"): clean page, colors kept. */
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    background-color: #ffffff !important;
+  }
+}

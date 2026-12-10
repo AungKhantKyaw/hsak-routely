@@ -8,7 +8,7 @@ import { checkTripPermission } from "@/lib/permissions";
 import { hasRoleEnough } from "@/lib/roles";
 import { formatTotalBudget } from "@/lib/budget";
 import { plannedMessage, tripCountdown } from "@/lib/trip-dates";
-import { fetchDayWeather } from "@/lib/weather";
+import { fetchWeatherByDay } from "@/lib/weather";
 import { TripMap } from "@/components/trip-map";
 import { mapPoints } from "@/components/trip-summary";
 import { TripDaysBoard } from "@/components/days-board";
@@ -16,7 +16,8 @@ import { AddDayForm } from "@/components/day-controls";
 import { MemberManager } from "@/components/member-manager";
 import { TripSettings } from "@/components/trip-settings";
 import { EditTripForm } from "@/components/edit-trip-form";
-import { toActivityView, type WeatherView } from "@/lib/trip-types";
+import { toActivityView } from "@/lib/trip-types";
+import { PrintButton } from "@/components/print-button";
 
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -53,19 +54,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   const plannedDays = trip.days.filter((d) => d.activities.length > 0).length;
   const plannedPct = trip.days.length ? Math.round((plannedDays / trip.days.length) * 100) : 0;
   // Per-day weather from each day's first located activity (Open-Meteo, cached).
-  const weatherByDay = new Map<string, WeatherView | null>();
-  await Promise.all(
-    trip.days.map(async (day) => {
-      const locatedActivity = day.activities.find((a) => a.latitude && a.longitude);
-      const lat = locatedActivity ? Number(locatedActivity.latitude) : NaN;
-      const lon = locatedActivity ? Number(locatedActivity.longitude) : NaN;
-      const weather =
-        locatedActivity && Number.isFinite(lat) && Number.isFinite(lon)
-          ? await fetchDayWeather(lat, lon, day.date)
-          : null;
-      weatherByDay.set(day.id, weather);
-    }),
-  );
+  const weatherByDay = await fetchWeatherByDay(trip.days);
   // Remount the board when server data changes so its local drag state re-syncs.
   const boardFingerprint = trip.days
     .map((d) => `${d.id}:${d.activities.map((a) => `${a.id}:${a.name}:${a.cost ?? ""}`).join(",")}`)
@@ -83,7 +72,10 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="flex flex-col gap-8">
       <header className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-700 p-6 text-white shadow-sm sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trip.name}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trip.name}</h1>
+          <PrintButton className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
+        </div>
         <p className="mt-2 flex items-center gap-2 text-sm text-white/85">
           <CalendarDays className="size-4 shrink-0" aria-hidden />
           {trip.startDate
@@ -179,7 +171,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       {canEdit && (
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm print:hidden">
           <h2 className="font-semibold">Trip details</h2>
           <EditTripForm
             tripId={trip.id}
@@ -192,7 +184,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {permission.allowed && (
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm print:hidden">
           <h2 className="font-semibold">People on this trip</h2>
           <MemberManager
             tripId={trip.id}
@@ -209,7 +201,7 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {permission.allowed && (
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm print:hidden">
           <h2 className="font-semibold">Sharing &amp; settings</h2>
           <TripSettings
             tripId={trip.id}

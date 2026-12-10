@@ -103,8 +103,8 @@ export function ActivityForm({
       onSubmit={onSubmit}
       className={
         isEditing
-          ? "flex flex-col gap-2 rounded-lg border bg-muted/20 p-3"
-          : "flex flex-col gap-2 rounded-lg border border-dashed p-3"
+          ? "flex flex-col gap-2 rounded-lg border bg-muted/20 p-3 print:hidden"
+          : "flex flex-col gap-2 rounded-lg border border-dashed p-3 print:hidden"
       }
     >
       {!isEditing && (

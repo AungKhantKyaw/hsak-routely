@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-full flex-col">
         <Suspense
           fallback={
-            <header className="border-b">
+            <header className="border-b print:hidden">
               <div className="mx-auto flex h-14 w-full max-w-5xl items-center px-4 font-semibold">
                 Routely
               </div>
@@ -40,8 +40,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           <SiteHeader />
         </Suspense>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
-        <footer className="border-t py-4 text-center text-sm text-muted-foreground">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 print:p-0">{children}</main>
+        <footer className="border-t py-4 text-center text-sm text-muted-foreground print:hidden">
           Routely
         </footer>
       </body>

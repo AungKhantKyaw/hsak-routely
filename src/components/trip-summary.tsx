@@ -1,8 +1,9 @@
 import { formatTotals } from "@/lib/budget";
-import type { DayWithActivities } from "@/lib/trip-types";
+import type { DayWithActivities, WeatherView } from "@/lib/trip-types";
 import type { MapPoint } from "@/components/trip-map";
 import { RichTextContent } from "@/components/rich-text-content";
 import { TripMap } from "@/components/trip-map";
+import { WeatherChip } from "@/components/weather-chip";
 
 export function mapPoints(days: DayWithActivities[]): MapPoint[] {
   const points: MapPoint[] = [];
@@ -19,7 +20,13 @@ export function mapPoints(days: DayWithActivities[]): MapPoint[] {
 }
 
 /** Read-only itinerary rendering, shared by the public share page. */
-export function TripSummary({ days }: { days: DayWithActivities[] }) {
+export function TripSummary({
+  days,
+  weatherByDay,
+}: {
+  days: DayWithActivities[];
+  weatherByDay?: Map<string, WeatherView | null>;
+}) {
   const all = days.flatMap((d) => d.activities);
   const totals = formatTotals(all);
 
@@ -36,8 +43,14 @@ export function TripSummary({ days }: { days: DayWithActivities[] }) {
         <p className="text-muted-foreground">This trip has no days planned yet.</p>
       ) : (
         days.map((day) => (
-          <section key={day.id} className="flex flex-col gap-2">
+          <section key={day.id} className="flex break-inside-avoid flex-col gap-2">
             <h2 className="font-semibold">{day.date.toISOString().slice(0, 10)}</h2>
+            {weatherByDay && (
+              <WeatherChip
+                weather={weatherByDay.get(day.id)}
+                located={day.activities.some((a) => a.latitude && a.longitude)}
+              />
+            )}
             {day.activities.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing planned yet.</p>
             ) : (

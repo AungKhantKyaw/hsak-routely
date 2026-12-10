@@ -52,7 +52,7 @@ export function AddDayForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-col gap-3 rounded-2xl border border-dashed bg-muted/30 p-4 sm:p-5"
+      className="flex flex-col gap-3 rounded-2xl border border-dashed bg-muted/30 p-4 print:hidden sm:p-5"
     >
       <div>
         <h3 className="flex items-center gap-2 font-semibold">
@@ -108,6 +108,7 @@ export function DeleteDayButton({ tripId, dayId }: { tripId: string; dayId: stri
     <Button
       variant="ghost"
       size="icon-sm"
+      className="print:hidden"
       aria-label="Delete day"
       onClick={async () => {
         if (!window.confirm("Delete this day and all its activities?")) return;

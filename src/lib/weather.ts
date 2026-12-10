@@ -94,3 +94,29 @@ export async function fetchDayWeather(
   cache.set(cacheKey, { at: Date.now(), value });
   return value;
 }
+
+export type WeatherDayInput = {
+  id: string;
+  date: Date;
+  activities: Array<{ latitude: string | null; longitude: string | null }>;
+};
+
+/** Weather per day, from each day's first activity that has coordinates. */
+export async function fetchWeatherByDay(
+  days: WeatherDayInput[],
+): Promise<Map<string, WeatherView | null>> {
+  const result = new Map<string, WeatherView | null>();
+  await Promise.all(
+    days.map(async (day) => {
+      const located = day.activities.find((a) => a.latitude && a.longitude);
+      const lat = located ? Number(located.latitude) : NaN;
+      const lon = located ? Number(located.longitude) : NaN;
+      const weather =
+        located && Number.isFinite(lat) && Number.isFinite(lon)
+          ? await fetchDayWeather(lat, lon, day.date)
+          : null;
+      result.set(day.id, weather);
+    }),
+  );
+  return result;
+}
