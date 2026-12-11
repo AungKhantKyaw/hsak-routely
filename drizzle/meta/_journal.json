@@ -22,6 +22,13 @@
       "when": 1796937807022,
       "tag": "0002_trip-invites",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796947570926,
+      "tag": "0003_bookings",
+      "breakpoints": true
     }
   ]
 }

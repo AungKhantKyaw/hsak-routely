@@ -1,4 +1,4 @@
-import type { Activity, Day, TripMember, User } from "@/db/schema";
+import type { Activity, Booking, Day, TripMember, User } from "@/db/schema";
 
 /** Plain serializable shape passed from server pages to client components. */
 export type WeatherKind =
@@ -47,6 +47,21 @@ export type ActivityView = {
 };
 
 export type DayWithActivities = Day & { activities: Activity[] };
+
+/** Plain serializable booking shape passed from server pages to client components. */
+export type BookingView = {
+  id: string;
+  kind: Booking["kind"];
+  title: string;
+  provider: string | null;
+  confirmationCode: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  locationName: string | null;
+  cost: string | null;
+  currency: string;
+  notes: string | null;
+};
 
 export type MemberView = Pick<TripMember, "id" | "role"> & {
   user: Pick<User, "id" | "email" | "name">;

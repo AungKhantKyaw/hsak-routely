@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createActivitySchema,
+  createBookingSchema,
   createDaySchema,
   createTripSchema,
   updateActivitySchema,
@@ -52,5 +53,30 @@ describe("updateActivitySchema", () => {
     expect(parsed.name).toBe("Dinner");
     expect(parsed.cost).toBeNull();
     expect(parsed.currency).toBeUndefined();
+  });
+});
+
+describe("createBookingSchema", () => {
+  it("accepts a flight booking with a confirmation code", () => {
+    const parsed = createBookingSchema.parse({
+      kind: "flight",
+      title: "NZ123 Auckland to Wellington",
+      provider: "Air New Zealand",
+      confirmationCode: "XKCD42",
+    });
+    expect(parsed.kind).toBe("flight");
+    expect(parsed.currency).toBe("NZD");
+  });
+
+  it("rejects unknown kinds and ends before starts", () => {
+    expect(createBookingSchema.safeParse({ kind: "spaceship", title: "X" }).success).toBe(false);
+    expect(
+      createBookingSchema.safeParse({
+        kind: "hotel",
+        title: "Hotel",
+        startsAt: "2026-05-10T15:00:00.000Z",
+        endsAt: "2026-05-09T11:00:00.000Z",
+      }).success,
+    ).toBe(false);
   });
 });

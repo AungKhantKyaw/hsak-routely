@@ -3,6 +3,8 @@ import { relations } from "drizzle-orm"
 
 export const roleEnum = pgEnum("role", ["owner", "editor", "viewer"])
 
+export const bookingKindEnum = pgEnum("booking_kind", ["flight", "hotel", "train", "car", "other"])
+
 // Neon Managed Better Auth user table (managed in neon_auth schema)
 export const neonAuthSchema = pgSchema("neon_auth")
 
@@ -76,6 +78,26 @@ export const activities = pgTable("activities", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const bookings = pgTable("bookings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tripId: uuid("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  kind: bookingKindEnum("kind").default("other").notNull(),
+  title: text("title").notNull(),
+  provider: text("provider"),
+  confirmationCode: text("confirmation_code"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  locationName: text("location_name"),
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  cost: text("cost"),
+  currency: text("currency").default("NZD").notNull(),
+  notes: text("notes"),
+  position: integer("position").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   tripMembers: many(tripMembers),
@@ -86,6 +108,7 @@ export const tripsRelations = relations(trips, ({ many }) => ({
   members: many(tripMembers),
   days: many(days),
   invites: many(tripInvites),
+  bookings: many(bookings),
 }))
 
 export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
@@ -107,6 +130,10 @@ export const activitiesRelations = relations(activities, ({ one }) => ({
   day: one(days, { fields: [activities.dayId], references: [days.id] }),
 }))
 
+export const bookingsRelations = relations(bookings, ({ one }) => ({
+  trip: one(trips, { fields: [bookings.tripId], references: [trips.id] }),
+}))
+
 // Types
 export type User = typeof users.$inferSelect
 export type NewUser = typeof users.$inferInsert
@@ -120,3 +147,5 @@ export type Day = typeof days.$inferSelect
 export type NewDay = typeof days.$inferInsert
 export type Activity = typeof activities.$inferSelect
 export type NewActivity = typeof activities.$inferInsert
+export type Booking = typeof bookings.$inferSelect
+export type NewBooking = typeof bookings.$inferInsert

@@ -14,12 +14,14 @@ import {
   acceptTripInviteSchema,
   addTripMemberByEmailSchema,
   createActivitySchema,
+  createBookingSchema,
   createTripInviteSchema,
   createDaySchema,
   createTripSchema,
   reorderActivitiesAcrossDaysSchema,
   reorderItemsSchema,
   updateActivitySchema,
+  updateBookingSchema,
   updateTripMemberRoleSchema,
   updateTripSchema,
 } from "@/lib/validators";
@@ -211,6 +213,115 @@ export async function removeMember(tripId: string, memberId: string): Promise<Ac
     await db.delete(schema.tripMembers).where(eq(schema.tripMembers.id, memberId));
     revalidatePath(`/trips/${tripId}`);
     return { memberId };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Bookings (flights, hotels, etc. — members only, never on public share pages)
+// ---------------------------------------------------------------------------
+
+async function assertBookingInTrip(tripId: string, bookingId: string) {
+  const booking = await db.query.bookings.findFirst({
+    where: and(eq(schema.bookings.id, bookingId), eq(schema.bookings.tripId, tripId)),
+  });
+  if (!booking) throw new Error("Booking not found on this trip");
+  return booking;
+}
+
+async function geocodeBookingLocation(locationName?: string) {
+  if (!locationName) return { latitude: null, longitude: null };
+  const place = await geocodePlace(locationName);
+  return place
+    ? { latitude: String(place.lat), longitude: String(place.lon) }
+    : { latitude: null, longitude: null };
+}
+
+export async function createBooking(
+  tripId: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  return run(async () => {
+    const v = parse(createBookingSchema, input);
+    await requireTripPermission(tripId, "editor");
+    const coords = await geocodeBookingLocation(v.locationName);
+    const last = await db
+      .select({ position: schema.bookings.position })
+      .from(schema.bookings)
+      .where(eq(schema.bookings.tripId, tripId))
+      .orderBy(desc(schema.bookings.position))
+      .limit(1);
+    const [booking] = await db
+      .insert(schema.bookings)
+      .values({
+        tripId,
+        kind: v.kind,
+        title: v.title,
+        provider: v.provider || null,
+        confirmationCode: v.confirmationCode || null,
+        startsAt: toDateTime(v.startsAt),
+        endsAt: toDateTime(v.endsAt),
+        locationName: v.locationName || null,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        cost: v.cost != null ? String(v.cost) : null,
+        currency: v.currency,
+        notes: v.notes ? sanitizeRichHtml(v.notes) || null : null,
+        position: (last[0]?.position ?? -1) + 1,
+      })
+      .returning();
+    if (!booking) throw new Error("Failed to create booking");
+    revalidatePath(`/trips/${tripId}`);
+    return { id: booking.id };
+  });
+}
+
+export async function updateBooking(
+  tripId: string,
+  bookingId: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  return run(async () => {
+    const v = parse(updateBookingSchema, input);
+    await requireTripPermission(tripId, "editor");
+    await assertBookingInTrip(tripId, bookingId);
+    const coords = v.locationName
+      ? await geocodeBookingLocation(v.locationName)
+      : { latitude: undefined, longitude: undefined };
+    await db
+      .update(schema.bookings)
+      .set({
+        kind: v.kind,
+        title: v.title,
+        provider: v.provider,
+        confirmationCode: v.confirmationCode,
+        startsAt:
+          v.startsAt === undefined ? undefined : v.startsAt === null ? null : toDateTime(v.startsAt),
+        endsAt:
+          v.endsAt === undefined ? undefined : v.endsAt === null ? null : toDateTime(v.endsAt),
+        locationName: v.locationName,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        cost: v.cost === undefined ? undefined : v.cost === null ? null : String(v.cost),
+        currency: v.currency,
+        notes: v.notes === undefined ? undefined : sanitizeRichHtml(v.notes) || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.bookings.id, bookingId));
+    revalidatePath(`/trips/${tripId}`);
+    return { id: bookingId };
+  });
+}
+
+export async function deleteBooking(
+  tripId: string,
+  bookingId: string,
+): Promise<ActionResult<{ id: string }>> {
+  return run(async () => {
+    await requireTripPermission(tripId, "editor");
+    await assertBookingInTrip(tripId, bookingId);
+    await db.delete(schema.bookings).where(eq(schema.bookings.id, bookingId));
+    revalidatePath(`/trips/${tripId}`);
+    return { id: bookingId };
   });
 }
 
