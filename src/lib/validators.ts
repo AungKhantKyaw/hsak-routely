@@ -79,6 +79,42 @@ export const updateActivitySchema = z
   })
   .partial();
 
+const bookingFields = {
+  kind: z.enum(["flight", "hotel", "train", "car", "other"]),
+  title: z.string().trim().min(1, "Title is required").max(150),
+  provider: z.string().trim().max(100).optional(),
+  confirmationCode: z.string().trim().max(50).optional(),
+  startsAt: z.string().optional(),
+  endsAt: z.string().optional(),
+  locationName: z.string().trim().max(200).optional(),
+  cost: z.coerce.number().nonnegative().optional(),
+  notes: z.string().max(5000).optional(),
+};
+
+export const createBookingSchema = z
+  .object({
+    ...bookingFields,
+    currency: z.string().trim().min(1).max(8).default("NZD"),
+  })
+  .refine((v) => !v.startsAt || !v.endsAt || Date.parse(v.startsAt) <= Date.parse(v.endsAt), {
+    message: "End must be on or after start",
+    path: ["endsAt"],
+  });
+
+export const updateBookingSchema = z
+  .object({
+    ...bookingFields,
+    startsAt: z.string().nullable().optional(),
+    endsAt: z.string().nullable().optional(),
+    cost: z.coerce.number().nonnegative().nullable().optional(),
+    currency: z.string().trim().min(1).max(8).optional(),
+  })
+  .partial()
+  .refine((v) => !v.startsAt || !v.endsAt || Date.parse(v.startsAt) <= Date.parse(v.endsAt), {
+    message: "End must be on or after start",
+    path: ["endsAt"],
+  });
+
 export const reorderItemsSchema = z.object({
   // Ordered ids; final order becomes positions 0..n-1, applied in one transaction.
   orderedIds: z.array(z.uuid()).min(1),
@@ -108,5 +144,7 @@ export type AcceptTripInviteInput = z.infer<typeof acceptTripInviteSchema>;
 export type CreateDayInput = z.infer<typeof createDaySchema>;
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
 export type UpdateActivityInput = z.infer<typeof updateActivitySchema>;
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+export type UpdateBookingInput = z.infer<typeof updateBookingSchema>;
 export type ReorderItemsInput = z.infer<typeof reorderItemsSchema>;
 export type ReorderActivitiesAcrossDaysInput = z.infer<typeof reorderActivitiesAcrossDaysSchema>;

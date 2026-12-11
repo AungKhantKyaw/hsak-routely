@@ -87,6 +87,7 @@ be reset at any time.
 - Email/password auth via Neon Auth (Better Auth under the hood)
 - Trips with owner/editor/viewer roles; every server action re-checks permissions
 - Days and activities with drag-and-drop reordering (single-transaction updates)
+- Bookings section for flights, hotels and confirmation codes (members-only — never on public share pages)
 - Activity places are geocoded with Nominatim (max 1 req/s, cached) and shown on a
   Leaflet/OpenStreetMap map
 - Budget totals per currency

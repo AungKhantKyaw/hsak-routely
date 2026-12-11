@@ -17,6 +17,7 @@ import { MemberManager } from "@/components/member-manager";
 import { TripSettings } from "@/components/trip-settings";
 import { EditTripForm } from "@/components/edit-trip-form";
 import { InviteManager } from "@/components/invite-manager";
+import { BookingsSection } from "@/components/bookings-section";
 import { toActivityView } from "@/lib/trip-types";
 import { PrintButton } from "@/components/print-button";
 
@@ -35,6 +36,9 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
     where: eq(schema.trips.id, id),
     with: {
       members: { with: { user: true } },
+      bookings: {
+        orderBy: [asc(schema.bookings.startsAt), asc(schema.bookings.position), asc(schema.bookings.createdAt)],
+      },
       days: {
         orderBy: [asc(schema.days.position), asc(schema.days.date)],
         with: { activities: { orderBy: [asc(schema.activities.position)] } },
@@ -56,6 +60,14 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
   const plannedPct = trip.days.length ? Math.round((plannedDays / trip.days.length) * 100) : 0;
   // Per-day weather from each day's first located activity (Open-Meteo, cached).
   const weatherByDay = await fetchWeatherByDay(trip.days);
+  const bookingPoints = trip.bookings.flatMap((b) => {
+    const lat = b.latitude ? Number(b.latitude) : NaN;
+    const lon = b.longitude ? Number(b.longitude) : NaN;
+    return Number.isFinite(lat) && Number.isFinite(lon)
+      ? [{ lat, lon, label: b.locationName || b.title }]
+      : [];
+  });
+  const allMapPoints = [...mapPoints(trip.days), ...bookingPoints];
   const activeInvites = isOwner
     ? await db.query.tripInvites.findMany({
         where: and(
@@ -150,7 +162,30 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
         )}
       </header>
 
-      <TripMap points={mapPoints(trip.days)} />
+      <TripMap points={allMapPoints} />
+
+      {permission.allowed && (trip.bookings.length > 0 || canEdit) && (
+        <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm">
+          <h2 className="font-semibold">Bookings</h2>
+          <BookingsSection
+            tripId={trip.id}
+            canEdit={canEdit}
+            bookings={trip.bookings.map((b) => ({
+              id: b.id,
+              kind: b.kind,
+              title: b.title,
+              provider: b.provider,
+              confirmationCode: b.confirmationCode,
+              startsAt: b.startsAt?.toISOString() ?? null,
+              endsAt: b.endsAt?.toISOString() ?? null,
+              locationName: b.locationName,
+              cost: b.cost,
+              currency: b.currency,
+              notes: b.notes,
+            }))}
+          />
+        </section>
+      )}
 
       <div className="flex flex-col gap-6">
         {trip.days.length === 0 ? (
