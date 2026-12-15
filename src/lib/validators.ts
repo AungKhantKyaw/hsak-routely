@@ -51,6 +51,43 @@ export const acceptTripInviteSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid invite token"),
 });
 
+// MCP tool input: the public share token from a trip's share link (/s/<token>).
+export const shareTokenSchema = z
+  .uuid("Share token must be a UUID — copy the <token> part of the /s/<token> share link")
+  .describe(
+    "Public share token (UUID) copied from the trip's share link, e.g. the part after /s/",
+  );
+
+export const getTripInputSchema = z.object({
+  shareToken: shareTokenSchema,
+});
+
+// Trip chat API input. Roles are restricted to user/assistant so clients
+// cannot inject system messages; part text is length-capped.
+export const chatMessageSchema = z.object({
+  id: z.string().max(100).optional(),
+  role: z.enum(["user", "assistant"]),
+  parts: z
+    .array(
+      z.object({
+        type: z.string().min(1).max(100),
+        text: z.string().max(4000).optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+
+export const chatRequestSchema = z.object({
+  shareToken: shareTokenSchema,
+  messages: z.array(chatMessageSchema).min(1).max(20),
+});
+
+// Bound chat tool takes no arguments — the trip is resolved server-side.
+export const boundGetTripInputSchema = z
+  .object({})
+  .describe("No arguments: the trip is already bound by the server from the page's share token.");
+
 export const createDaySchema = z.object({
   date: dateString,
 });
@@ -141,6 +178,9 @@ export type AddTripMemberByEmailInput = z.infer<typeof addTripMemberByEmailSchem
 export type UpdateTripMemberRoleInput = z.infer<typeof updateTripMemberRoleSchema>;
 export type CreateTripInviteInput = z.infer<typeof createTripInviteSchema>;
 export type AcceptTripInviteInput = z.infer<typeof acceptTripInviteSchema>;
+export type GetTripInput = z.infer<typeof getTripInputSchema>;
+export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
+export type ChatRequestInput = z.infer<typeof chatRequestSchema>;
 export type CreateDayInput = z.infer<typeof createDaySchema>;
 export type CreateActivityInput = z.infer<typeof createActivitySchema>;
 export type UpdateActivityInput = z.infer<typeof updateActivitySchema>;

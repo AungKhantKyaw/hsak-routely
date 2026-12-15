@@ -18,6 +18,7 @@ import { TripSettings } from "@/components/trip-settings";
 import { EditTripForm } from "@/components/edit-trip-form";
 import { InviteManager } from "@/components/invite-manager";
 import { BookingsSection } from "@/components/bookings-section";
+import { TripChatPanel } from "@/components/trip-chat-panel";
 import { toActivityView } from "@/lib/trip-types";
 import { PrintButton } from "@/components/print-button";
 
@@ -186,6 +187,8 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
           />
         </section>
       )}
+
+      {trip.shareToken && <TripChatPanel shareToken={trip.shareToken} />}
 
       <div className="flex flex-col gap-6">
         {trip.days.length === 0 ? (

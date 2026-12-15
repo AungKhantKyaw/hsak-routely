@@ -4,9 +4,27 @@ import {
   createBookingSchema,
   createDaySchema,
   createTripSchema,
+  getTripInputSchema,
   updateActivitySchema,
   updateTripSchema,
 } from "@/lib/validators";
+
+describe("getTripInputSchema", () => {
+  it("accepts a UUID share token", () => {
+    const parsed = getTripInputSchema.safeParse({
+      shareToken: "123e4567-e89b-42d3-a456-426614174000",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects empty, malformed, and wrong-typed input", () => {
+    expect(getTripInputSchema.safeParse({ shareToken: "" }).success).toBe(false);
+    expect(getTripInputSchema.safeParse({ shareToken: "not-a-token" }).success).toBe(false);
+    expect(getTripInputSchema.safeParse({ shareToken: 42 }).success).toBe(false);
+    expect(getTripInputSchema.safeParse({ shareToken: null }).success).toBe(false);
+    expect(getTripInputSchema.safeParse({}).success).toBe(false);
+  });
+});
 
 describe("createTripSchema", () => {
   it("requires a name", () => {
