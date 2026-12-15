@@ -98,6 +98,15 @@ export const bookings = pgTable("bookings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const chatRateLimits = pgTable("chat_rate_limits", {
+  ip: text("ip").notNull(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("chat_rate_limits_ip_window_idx").on(table.ip, table.windowStart),
+])
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   tripMembers: many(tripMembers),

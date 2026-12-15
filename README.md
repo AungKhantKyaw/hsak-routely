@@ -81,6 +81,7 @@ be reset at any time.
 - `npm test`: Vitest unit tests (roles/permissions, budget totals, validators)
 - `npx drizzle-kit generate` / `npx drizzle-kit migrate`: schema migrations
 - `npm run db:seed`: create the demo account and "Summer in Kyoto (Demo)" trip (idempotent)
+- `npm run mcp`: start the read-only MCP server over stdio (see below)
 
 ## Features
 
@@ -88,6 +89,7 @@ be reset at any time.
 - Trips with owner/editor/viewer roles; every server action re-checks permissions
 - Days and activities with drag-and-drop reordering (single-transaction updates)
 - Bookings section for flights, hotels and confirmation codes (members-only — never on public share pages)
+- Trip chat panel powered by Gemini (free tier), reusing the same read-only `get_trip` tool as the MCP server
 - Activity places are geocoded with Nominatim (max 1 req/s, cached) and shown on a
   Leaflet/OpenStreetMap map
 - Budget totals per currency
@@ -123,6 +125,54 @@ be reset at any time.
    and prints its read-only share link (`/s/<token>`).
 
 Redeploy after changing environment variables; they only apply to new deployments.
+
+## MCP server (local)
+
+`src/mcp/server.ts` is a read-only MCP (Model Context Protocol) server over
+stdio exposing trip data to LLM clients, accessed via the public share token —
+there is no write path. Currently one tool:
+
+- `get_trip(shareToken)` — trip summary, days and activities (same data the
+  public share page shows; no emails, owner IDs, bookings, or the token itself)
+
+Run it with `npm run mcp` (loads `DATABASE_URL` from `.env.local`), or inspect
+it with the MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector
+# Connection type: STDIO · Command: npx tsx · Arguments: src/mcp/server.ts
+# (run the inspector from the repo root so .env.local is found; avoid
+# `npm run mcp` there — npm's banner lines would pollute the stdio stream)
+```
+
+Then call `get_trip` with a trip's share token (from its `/s/<token>` link).
+
+## Trip chat (Gemini)
+
+The trip and share pages have a collapsible chat panel that answers questions
+about the trip using the same read-only `get_trip` tool as the MCP server
+(defined once in `src/server/tools/trip-tools.ts`). For chat, the trip is
+bound server-side from the page's share token — the model never chooses which
+trip to read. Requests are rate-limited per IP (10/minute, stored in Neon).
+
+Setup:
+
+1. Get a free API key from [Google AI Studio](https://aistudio.google.com/apikey)
+   (free tier, no billing account).
+2. Add to `.env.local` (and to Vercel env vars in production):
+
+   ```bash
+   GOOGLE_GENERATIVE_AI_API_KEY="your-key"
+   GEMINI_MODEL="gemini-2.5-flash"
+   ```
+
+   Both are server-side only — never prefix them with `NEXT_PUBLIC_`. Without
+   them the chat panel shows a "not configured" message and everything else
+   keeps working.
+
+> ⚠️ Privacy: on Google's free tier, prompts may be used by Google to improve
+> its products. Only ask about public/demo trips — don't paste private trip
+> details into the chat.
 
 ## Project layout
 

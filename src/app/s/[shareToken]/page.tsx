@@ -5,6 +5,7 @@ import { db } from "@/db/index";
 import * as schema from "@/db/schema";
 import { TripSummary } from "@/components/trip-summary";
 import { PrintButton } from "@/components/print-button";
+import { TripChatPanel } from "@/components/trip-chat-panel";
 import { fetchWeatherByDay } from "@/lib/weather";
 
 /** Public read-only share page. Access is granted solely by the unguessable shareToken. */
@@ -47,6 +48,7 @@ async function ShareContent({ params }: { params: Promise<{ shareToken: string }
         </div>
         <PrintButton />
       </header>
+      <TripChatPanel shareToken={shareToken} />
       <TripSummary days={trip.days} weatherByDay={weatherByDay} />
       <p className="text-center text-xs text-muted-foreground print:hidden">
         Shared read-only with Routely
