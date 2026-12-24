@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "@/db/index";
 import * as schema from "@/db/schema";
@@ -9,6 +9,7 @@ import { getCurrentUser, requireTripPermission } from "@/lib/permissions";
 import { geocodePlace } from "@/lib/geocode";
 import { generateInviteToken, hashInviteToken, isInviteExpired } from "@/lib/invites";
 import { hasRoleEnough } from "@/lib/roles";
+import { addOneYear } from "@/lib/trip-dates";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import {
   acceptTripInviteSchema,
@@ -135,6 +136,71 @@ export async function updateTrip(tripId: string, input: unknown): Promise<Action
       .where(eq(schema.trips.id, tripId));
     revalidatePath(`/trips/${tripId}`);
     return { id: tripId };
+  });
+}
+
+export async function duplicateTrip(tripId: string): Promise<ActionResult<{ id: string }>> {
+  return run(async () => {
+    const { user } = await requireTripPermission(tripId, "viewer");
+    const original = await db.query.trips.findFirst({
+      where: eq(schema.trips.id, tripId),
+      with: {
+        days: {
+          orderBy: [asc(schema.days.position), asc(schema.days.date)],
+          with: { activities: { orderBy: [asc(schema.activities.position)] } },
+        },
+      },
+    });
+    if (!original) throw new Error("Trip not found");
+
+    const copyName = `${original.name} (copy)`.slice(0, 100);
+    const newTripId = await db.transaction(async (tx) => {
+      const [trip] = await tx
+        .insert(schema.trips)
+        .values({
+          name: copyName,
+          description: original.description,
+          startDate: original.startDate ? addOneYear(original.startDate) : null,
+          endDate: original.endDate ? addOneYear(original.endDate) : null,
+          isPublic: false,
+          shareToken: crypto.randomUUID(),
+        })
+        .returning();
+      if (!trip) throw new Error("Failed to duplicate trip");
+
+      await tx.insert(schema.tripMembers).values({ tripId: trip.id, userId: user.id, role: "owner" });
+
+      for (const day of original.days) {
+        const [newDay] = await tx
+          .insert(schema.days)
+          .values({ tripId: trip.id, date: addOneYear(day.date), position: day.position })
+          .returning();
+        if (!newDay) throw new Error("Failed to duplicate day");
+
+        if (day.activities.length > 0) {
+          await tx.insert(schema.activities).values(
+            day.activities.map((activity) => ({
+              dayId: newDay.id,
+              name: activity.name,
+              description: activity.description,
+              locationName: activity.locationName,
+              latitude: activity.latitude,
+              longitude: activity.longitude,
+              startTime: activity.startTime ? addOneYear(activity.startTime) : null,
+              endTime: activity.endTime ? addOneYear(activity.endTime) : null,
+              cost: activity.cost,
+              currency: activity.currency,
+              position: activity.position,
+            })),
+          );
+        }
+      }
+
+      return trip.id;
+    });
+
+    revalidatePath("/");
+    return { id: newTripId };
   });
 }
 

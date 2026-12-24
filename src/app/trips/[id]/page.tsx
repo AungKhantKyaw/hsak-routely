@@ -21,6 +21,7 @@ import { BookingsSection } from "@/components/bookings-section";
 import { TripChatPanel } from "@/components/trip-chat-panel";
 import { toActivityView } from "@/lib/trip-types";
 import { PrintButton } from "@/components/print-button";
+import { DuplicateTripButton } from "@/components/duplicate-trip-button";
 
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
   return (
@@ -97,7 +98,13 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
       <header className="rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-600 to-sky-700 p-6 text-white shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{trip.name}</h1>
-          <PrintButton className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
+          <div className="flex flex-wrap items-center gap-2">
+            <DuplicateTripButton
+              tripId={trip.id}
+              className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            />
+            <PrintButton className="border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
+          </div>
         </div>
         <p className="mt-2 flex items-center gap-2 text-sm text-white/85">
           <CalendarDays className="size-4 shrink-0" aria-hidden />
@@ -147,20 +154,25 @@ async function TripContent({ params }: { params: Promise<{ id: string }> }) {
           )}
         </div>
 
-        {trip.days.length > 0 && (
-          <div className="mt-6">
-            <div className="flex items-center justify-between gap-4 text-xs">
-              <span>{plannedMessage(plannedDays, trip.days.length)}</span>
-              <span className="shrink-0 font-semibold">{plannedPct}% planned</span>
+        {trip.days.length > 0 &&
+          (countdown?.kind === "completed" ? (
+            <p className="mt-6 text-sm font-medium text-white/90">
+              Trip complete — hope it was amazing! Duplicate this trip to plan the next one.
+            </p>
+          ) : (
+            <div className="mt-6">
+              <div className="flex items-center justify-between gap-4 text-xs">
+                <span>{plannedMessage(plannedDays, trip.days.length)}</span>
+                <span className="shrink-0 font-semibold">{plannedPct}% planned</span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/25">
+                <div
+                  className="h-full rounded-full bg-white transition-all"
+                  style={{ width: `${plannedPct}%` }}
+                />
+              </div>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/25">
-              <div
-                className="h-full rounded-full bg-white transition-all"
-                style={{ width: `${plannedPct}%` }}
-              />
-            </div>
-          </div>
-        )}
+          ))}
       </header>
 
       <TripMap points={allMapPoints} />

@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CreateTripForm } from "@/components/create-trip-form";
 import { cn } from "@/lib/utils";
 import { tripCountdown } from "@/lib/trip-dates";
+import type { Trip } from "@/db/schema";
 
 const COVER_GRADIENTS = [
   "from-emerald-500 to-teal-500",
@@ -51,6 +52,55 @@ function CountdownChip({ start, end }: { start: Date | null; end: Date | null })
       <Plane className="size-3" aria-hidden />
       {countdown.label}
     </span>
+  );
+}
+
+function TripCard({ trip, role }: { trip: Trip; role: string }) {
+  const countdown = tripCountdown(trip.startDate, trip.endDate);
+  const completed = countdown?.kind === "completed";
+  return (
+    <li>
+      <Link href={`/trips/${trip.id}`} className="block">
+        <Card
+          className={`h-full shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
+            completed ? "opacity-90" : ""
+          }`}
+        >
+          <div aria-hidden className={`h-1.5 bg-gradient-to-r ${coverGradient(trip.id)}`} />
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CalendarDays className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{trip.name}</span>
+            </CardTitle>
+            <CardDescription className="flex flex-wrap items-center gap-1.5">
+              <span>
+                {trip.startDate ? formatDate(trip.startDate) : "No dates yet"}
+                {trip.startDate && trip.endDate ? ` → ${formatDate(trip.endDate)}` : ""}
+              </span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium capitalize text-foreground">
+                {role}
+              </span>
+              {trip.isPublic && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                  Public
+                </span>
+              )}
+              {completed && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  Completed
+                </span>
+              )}
+              <CountdownChip start={trip.startDate} end={trip.endDate} />
+            </CardDescription>
+          </CardHeader>
+          {trip.description && (
+            <CardContent>
+              <p className="line-clamp-2 text-muted-foreground">{trip.description}</p>
+            </CardContent>
+          )}
+        </Card>
+      </Link>
+    </li>
   );
 }
 
@@ -149,6 +199,12 @@ async function HomeContent() {
 
   const result = await listMyTrips();
   const trips = result.ok ? result.data : [];
+  const activeTrips = trips.filter(
+    ({ trip }) => tripCountdown(trip.startDate, trip.endDate)?.kind !== "completed",
+  );
+  const pastTrips = trips.filter(
+    ({ trip }) => tripCountdown(trip.startDate, trip.endDate)?.kind === "completed",
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -165,46 +221,29 @@ async function HomeContent() {
           <p>No trips yet. Create your first one below — invite friends to plan it with you.</p>
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {trips.map(({ trip, role }) => (
-            <li key={trip.id}>
-              <Link href={`/trips/${trip.id}`} className="block">
-                <Card className="h-full shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md">
-                  <div
-                    aria-hidden
-                    className={`h-1.5 bg-gradient-to-r ${coverGradient(trip.id)}`}
-                  />
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <CalendarDays className="size-4 shrink-0" aria-hidden />
-                      <span className="truncate">{trip.name}</span>
-                    </CardTitle>
-                    <CardDescription className="flex flex-wrap items-center gap-1.5">
-                      <span>
-                        {trip.startDate ? formatDate(trip.startDate) : "No dates yet"}
-                        {trip.startDate && trip.endDate ? ` → ${formatDate(trip.endDate)}` : ""}
-                      </span>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium capitalize text-foreground">
-                        {role}
-                      </span>
-                      {trip.isPublic && (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-                          Public
-                        </span>
-                      )}
-                      <CountdownChip start={trip.startDate} end={trip.endDate} />
-                    </CardDescription>
-                  </CardHeader>
-                  {trip.description && (
-                    <CardContent>
-                      <p className="line-clamp-2 text-muted-foreground">{trip.description}</p>
-                    </CardContent>
-                  )}
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-8">
+          {activeTrips.length > 0 && (
+            <section className="flex flex-col gap-3">
+              {pastTrips.length > 0 && <h2 className="text-lg font-semibold">Upcoming &amp; planning</h2>}
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {activeTrips.map(({ trip, role }) => (
+                  <TripCard key={trip.id} trip={trip} role={role} />
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {pastTrips.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold">Past trips</h2>
+              <ul className="grid gap-4 sm:grid-cols-2">
+                {pastTrips.map(({ trip, role }) => (
+                  <TripCard key={trip.id} trip={trip} role={role} />
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
       )}
 
       <CreateTripForm />

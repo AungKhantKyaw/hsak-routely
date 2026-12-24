@@ -38,6 +38,13 @@ export function tripCountdown(
   return { label: "Trip in progress", kind: "ongoing" };
 }
 
+/** Shift a UTC date forward by one year (used when duplicating a trip). */
+export function addOneYear(date: Date): Date {
+  const next = new Date(date);
+  next.setUTCFullYear(next.getUTCFullYear() + 1);
+  return next;
+}
+
 /** Encouraging line based on how many of the trip's days have activities. */
 export function plannedMessage(plannedDays: number, totalDays: number): string {
   if (totalDays === 0) return "Every great trip starts with a first plan.";

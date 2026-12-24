@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBetween, plannedMessage, tripCountdown } from "@/lib/trip-dates";
+import { addOneYear, daysBetween, plannedMessage, tripCountdown } from "@/lib/trip-dates";
 
 const now = new Date("2026-05-01T12:00:00Z");
 
@@ -34,6 +34,15 @@ describe("tripCountdown", () => {
       kind: "completed",
     });
     expect(tripCountdown(null, null, now)).toBeNull();
+  });
+});
+
+describe("addOneYear", () => {
+  it("shifts the UTC date forward one year without mutating the input", () => {
+    const original = new Date("2026-07-10T09:00:00Z");
+    const shifted = addOneYear(original);
+    expect(shifted.toISOString()).toBe("2027-07-10T09:00:00.000Z");
+    expect(original.toISOString()).toBe("2026-07-10T09:00:00.000Z");
   });
 });
 
