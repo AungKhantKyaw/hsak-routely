@@ -31,7 +31,7 @@ type OpenMeteoResponse = {
     weather_code?: Array<number | null>;
     temperature_2m_max?: Array<number | null>;
     temperature_2m_min?: Array<number | null>;
-    precipitation_probability?: Array<number | null>;
+    precipitation_probability_max?: Array<number | null>;
   };
 };
 
@@ -67,7 +67,7 @@ export async function fetchDayWeather(
         "daily",
         isPast
           ? "weather_code,temperature_2m_max,temperature_2m_min"
-          : "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability",
+          : "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
       );
       url.searchParams.set("timezone", "auto");
       url.searchParams.set("start_date", dateISO);
@@ -84,7 +84,7 @@ export async function fetchDayWeather(
         kind: weatherKindForCode(code),
         tempMax,
         tempMin,
-        precipProb: isPast ? null : firstNumber(data.daily?.precipitation_probability),
+        precipProb: isPast ? null : firstNumber(data.daily?.precipitation_probability_max),
       };
     } catch {
       return null;
